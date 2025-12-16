@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: bank-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bankdb
+      MYSQL_USER: bank_user
+      MYSQL_PASSWORD: bank_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - bank-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  app:
+    image: eclipse-temurin:17-jdk
+    container_name: bank-products-api
+    working_dir: /app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./target/bank-products-api-0.0.1-SNAPSHOT.jar:/app/app.jar
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    networks:
+      - bank-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: java -jar app.jar --spring.profiles.active=prod
+
+volumes:
+  mysql_data:
+
+networks:
+  bank-network:
+    driver: bridge
